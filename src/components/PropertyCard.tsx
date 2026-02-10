@@ -1,15 +1,33 @@
 import { Link } from "react-router-dom";
-import { Bed, Bath, Car, Maximize } from "lucide-react";
-import { Property, formatPrice, propertyTypeLabels } from "@/data/properties";
+import { Bed, Bath, Car, Maximize, Heart } from "lucide-react";
+import { DBProperty, formatPrice, propertyTypeLabels } from "@/hooks/useProperties";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
+import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
+import { toast } from "sonner";
 
 interface PropertyCardProps {
-  property: Property;
+  property: DBProperty;
   index?: number;
 }
 
 const PropertyCard = ({ property, index = 0 }: PropertyCardProps) => {
+  const { user } = useAuth();
+  const { data: favoriteIds = [] } = useFavorites();
+  const toggleFavorite = useToggleFavorite();
+  const isFavorited = favoriteIds.includes(property.id);
+
+  const handleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!user) {
+      toast.error("Faça login para favoritar imóveis.");
+      return;
+    }
+    toggleFavorite.mutate({ propertyId: property.id, isFavorited });
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -33,16 +51,23 @@ const PropertyCard = ({ property, index = 0 }: PropertyCardProps) => {
               {property.type === "venda" ? "Venda" : "Aluguel"}
             </Badge>
             <Badge variant="secondary" className="bg-card/90 backdrop-blur-sm border-0">
-              {propertyTypeLabels[property.propertyType]}
+              {propertyTypeLabels[property.property_type]}
             </Badge>
           </div>
-          {property.featured && (
-            <div className="absolute top-3 right-3">
+          <div className="absolute top-3 right-3 flex gap-2">
+            {property.featured && (
               <Badge className="bg-gradient-gold text-accent-foreground border-0 text-xs">
                 ★ Destaque
               </Badge>
-            </div>
-          )}
+            )}
+            <button
+              onClick={handleFavorite}
+              className="w-8 h-8 rounded-full bg-card/80 backdrop-blur flex items-center justify-center hover:bg-card transition-colors"
+              aria-label={isFavorited ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+            >
+              <Heart className={`w-4 h-4 ${isFavorited ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+            </button>
+          </div>
         </div>
 
         {/* Content */}
@@ -60,24 +85,24 @@ const PropertyCard = ({ property, index = 0 }: PropertyCardProps) => {
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             {property.bedrooms > 0 && (
               <div className="flex items-center gap-1">
-                <Bed className="w-4 h-4" />
+                <Bed className="w-4 h-4" aria-hidden="true" />
                 <span>{property.bedrooms}</span>
               </div>
             )}
             {property.bathrooms > 0 && (
               <div className="flex items-center gap-1">
-                <Bath className="w-4 h-4" />
+                <Bath className="w-4 h-4" aria-hidden="true" />
                 <span>{property.bathrooms}</span>
               </div>
             )}
-            {property.parkingSpots > 0 && (
+            {property.parking_spots > 0 && (
               <div className="flex items-center gap-1">
-                <Car className="w-4 h-4" />
-                <span>{property.parkingSpots}</span>
+                <Car className="w-4 h-4" aria-hidden="true" />
+                <span>{property.parking_spots}</span>
               </div>
             )}
             <div className="flex items-center gap-1">
-              <Maximize className="w-4 h-4" />
+              <Maximize className="w-4 h-4" aria-hidden="true" />
               <span>{property.area}m²</span>
             </div>
           </div>
