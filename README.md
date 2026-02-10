@@ -1,36 +1,182 @@
-# Bem-vindo ao seu projeto Lovable
+# NovaLar Imobiliária — Plataforma de Venda e Aluguel de Imóveis
 
-## Informações do projeto
+## 📋 Sobre o Projeto
 
-**URL**: https://lar-smart-list.lovable.app
+O **NovaLar** é uma plataforma web completa para imobiliárias, desenvolvida para gerenciar listagens de imóveis para venda e aluguel. A plataforma oferece uma experiência moderna e responsiva para clientes buscarem imóveis e para funcionários da imobiliária gerenciarem o catálogo.
 
-## Como posso editar este código?
+**URL de produção:** https://lar-smart-list.lovable.app
 
-Existem várias maneiras de editar sua aplicação.
+---
 
-**Usar o Lovable**
+## 🎯 Para que serve?
 
-Basta visitar o [Projeto Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) e começar a dar prompts.
+- **Clientes:** Navegar, buscar e filtrar imóveis por tipo, preço, localização e características. Favoritar imóveis de interesse.
+- **Funcionários/Admins:** Gerenciar o catálogo de imóveis (adicionar, editar, remover) via painel administrativo protegido por autenticação.
 
-As alterações feitas via Lovable serão automaticamente commitadas neste repositório.
+---
 
-**Usar seu IDE preferido**
+## 🚀 Funcionalidades
 
-Se você quiser trabalhar localmente usando seu próprio IDE, pode clonar este repositório e enviar alterações. As alterações enviadas também serão refletidas no Lovable.
+### Para Clientes (Público)
+- ✅ Página inicial com imóveis em destaque e seções informativas
+- ✅ Listagem completa de imóveis com busca avançada e filtros
+- ✅ Página de detalhes do imóvel com galeria de fotos, descrição e características
+- ✅ Sistema de favoritos (requer login)
+- ✅ Formulário de contato para interessados e proprietários
+- ✅ Design 100% responsivo (desktop, tablet e mobile)
+- ✅ SEO otimizado com meta tags, Open Graph e HTML semântico
 
-O único requisito é ter Node.js & npm instalados – [instale com nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+### Para Funcionários (Autenticado)
+- ✅ Login seguro com email e senha (autenticação via backend)
+- ✅ Painel administrativo com listagem e exclusão de imóveis
+- ✅ Controle de acesso baseado em roles (RBAC) — apenas admins acessam o painel
+- ✅ Criação automática de perfil ao cadastrar
 
-Siga estes passos:
+### Técnico
+- ✅ Banco de dados relacional com tabelas para imóveis, perfis, roles e favoritos
+- ✅ Row Level Security (RLS) em todas as tabelas
+- ✅ Segurança com função `has_role()` (security definer) para evitar recursão em RLS
+- ✅ Triggers para timestamps automáticos e criação de perfil
+- ✅ Acessibilidade: aria-labels, semântica HTML5, navegação por teclado
 
-```sh
-# Passo 1: Clone o repositório usando a URL Git do projeto.
+---
+
+## 🛠 Tecnologias
+
+| Camada | Tecnologia |
+|--------|-----------|
+| Frontend | React 18, TypeScript, Vite |
+| Estilização | Tailwind CSS, shadcn/ui |
+| Animações | Framer Motion |
+| Roteamento | React Router DOM |
+| Estado/Cache | TanStack React Query |
+| Backend | Lovable Cloud (Supabase) |
+| Autenticação | Email/Senha com verificação |
+| Banco de Dados | PostgreSQL com RLS |
+
+---
+
+## 📂 Estrutura do Projeto
+
+```
+src/
+├── assets/           # Imagens e recursos estáticos
+├── components/       # Componentes reutilizáveis
+│   ├── ui/           # Componentes shadcn/ui
+│   ├── Header.tsx    # Navegação principal
+│   ├── Footer.tsx    # Rodapé
+│   ├── HeroSection.tsx
+│   ├── PropertyCard.tsx
+│   ├── SearchFilters.tsx
+│   └── ContactForm.tsx
+├── contexts/
+│   └── AuthContext.tsx  # Contexto de autenticação global
+├── hooks/
+│   ├── useProperties.ts # CRUD de imóveis (React Query + Supabase)
+│   └── useFavorites.ts  # Gerenciamento de favoritos
+├── integrations/
+│   └── supabase/        # Cliente e tipos (auto-gerado)
+├── pages/
+│   ├── Index.tsx        # Home
+│   ├── Properties.tsx   # Listagem de imóveis
+│   ├── PropertyDetail.tsx # Detalhes do imóvel
+│   ├── Contact.tsx      # Página de contato
+│   ├── Auth.tsx         # Login/Cadastro
+│   ├── Admin.tsx        # Painel administrativo
+│   ├── Favorites.tsx    # Imóveis favoritos
+│   └── NotFound.tsx     # Página 404
+└── App.tsx              # Rotas e providers
+```
+
+---
+
+## 🗄 Banco de Dados
+
+### Tabelas
+
+| Tabela | Descrição |
+|--------|-----------|
+| `properties` | Imóveis cadastrados (título, preço, fotos, localização, etc.) |
+| `profiles` | Perfis de usuários (nome, avatar, telefone) |
+| `user_roles` | Roles de acesso (admin, user) — tabela separada por segurança |
+| `favorites` | Relação usuário ↔ imóvel favorito |
+
+### Segurança (RLS)
+- **properties**: Leitura pública, escrita apenas para admins
+- **profiles**: Apenas o próprio usuário pode ler/editar
+- **user_roles**: Apenas o próprio usuário vê suas roles; admins gerenciam todas
+- **favorites**: Cada usuário gerencia apenas seus favoritos
+
+---
+
+## 🔐 Autenticação e Acesso
+
+1. **Cadastro**: Funcionários criam conta com email e senha
+2. **Verificação**: Email de confirmação é enviado antes do primeiro acesso
+3. **Admin**: Um administrador deve atribuir a role `admin` ao usuário via banco de dados
+4. **Acesso**: Apenas usuários com role `admin` acessam o painel administrativo
+
+### Como tornar um usuário admin:
+No backend, execute:
+```sql
+INSERT INTO public.user_roles (user_id, role)
+VALUES ('<USER_ID>', 'admin');
+```
+
+---
+
+## 💻 Como usar
+
+### Navegação Pública
+1. Acesse a página inicial para ver imóveis em destaque
+2. Clique em "Imóveis" para ver toda a listagem
+3. Use os filtros para buscar por tipo, preço, quartos, etc.
+4. Clique em um imóvel para ver detalhes completos
+5. Use o formulário de contato para agendar visitas
+
+### Área do Funcionário
+1. Clique em "Entrar" no menu
+2. Faça login com suas credenciais
+3. Se for admin, o link "Admin" aparecerá no menu
+4. No painel, gerencie os imóveis cadastrados
+
+### Favoritos
+1. Faça login na plataforma
+2. Clique no ícone de coração em qualquer imóvel
+3. Acesse "Favoritos" no menu para ver seus imóveis salvos
+
+---
+
+## 🏗 Desenvolvimento Local
+
+```bash
+# Clone o repositório
 git clone <YOUR_GIT_URL>
 
-# Passo 2: Navegue até o diretório do projeto.
+# Navegue até o diretório
 cd <YOUR_PROJECT_NAME>
 
-# Passo 3: Instale as dependências necessárias.
-npm i
+# Instale as dependências
+npm install
 
-# Passo 4: Inicie o servidor de desenvolvimento com auto-reload e preview instantâneo.
+# Inicie o servidor de desenvolvimento
 npm run dev
+```
+
+---
+
+## 📱 App Nativo (Capacitor)
+
+Para compilar como app nativo Android/iOS:
+
+1. Exporte o projeto para o GitHub
+2. Clone localmente e instale dependências
+3. Execute `npx cap add android` (ou `ios`)
+4. Execute `npx cap sync`
+5. Execute `npx cap run android` (requer Android Studio)
+
+---
+
+## 📄 Licença
+
+© 2026 NovaLar Imobiliária. Todos os direitos reservados.

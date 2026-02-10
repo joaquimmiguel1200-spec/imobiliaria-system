@@ -1,0 +1,9 @@
+{
+  "appId": "app.lovable.87fd270f97db48e798e637c4914def8a",
+  "appName": "lar-smart-list",
+  "webDir": "dist",
+  "server": {
+    "url": "https://87fd270f-97db-48e7-98e6-37c4914def8a.lovableproject.com?forceHideBadge=true",
+    "cleartext": true
+  }
+}

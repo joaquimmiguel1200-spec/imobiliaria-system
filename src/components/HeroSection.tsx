@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Search, Building2, Key, ArrowRight } from "lucide-react";
+import { Search, Building2, Key } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import heroBg from "@/assets/hero-bg.jpg";
@@ -8,10 +8,17 @@ const HeroSection = () => {
   const navigate = useNavigate();
 
   return (
-    <section className="relative min-h-[85vh] md:min-h-[90vh] flex items-center overflow-hidden">
+    <section className="relative min-h-[85vh] md:min-h-[90vh] flex items-center overflow-hidden" aria-label="Banner principal">
       {/* Background */}
       <div className="absolute inset-0">
-        <img src={heroBg} alt="Imóveis de luxo" className="w-full h-full object-cover" />
+        <img
+          src={heroBg}
+          alt=""
+          role="presentation"
+          className="w-full h-full object-cover"
+          fetchPriority="high"
+          decoding="async"
+        />
         <div className="absolute inset-0 bg-gradient-to-r from-navy-dark/90 via-navy/70 to-navy-dark/50" />
       </div>
 
@@ -24,7 +31,7 @@ const HeroSection = () => {
             transition={{ duration: 0.7 }}
           >
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold/20 text-gold-light text-sm font-medium border border-gold/30">
-              <Building2 className="w-4 h-4" />
+              <Building2 className="w-4 h-4" aria-hidden="true" />
               Imobiliária NovaLar
             </span>
           </motion.div>
@@ -62,7 +69,7 @@ const HeroSection = () => {
               className="bg-gradient-gold text-accent-foreground font-semibold text-base px-8 hover:opacity-90 transition-opacity"
               onClick={() => navigate("/imoveis?type=venda")}
             >
-              <Search className="w-5 h-5 mr-2" />
+              <Search className="w-5 h-5 mr-2" aria-hidden="true" />
               Comprar Imóvel
             </Button>
             <Button
@@ -71,7 +78,7 @@ const HeroSection = () => {
               className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 font-semibold text-base px-8"
               onClick={() => navigate("/imoveis?type=aluguel")}
             >
-              <Key className="w-5 h-5 mr-2" />
+              <Key className="w-5 h-5 mr-2" aria-hidden="true" />
               Alugar Imóvel
             </Button>
           </motion.div>

@@ -1,13 +1,14 @@
 import HeroSection from "@/components/HeroSection";
 import PropertyCard from "@/components/PropertyCard";
 import ContactForm from "@/components/ContactForm";
-import { properties } from "@/data/properties";
+import { useProperties } from "@/hooks/useProperties";
 import { ArrowRight, Home, Key, Shield, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 
 const Index = () => {
+  const { data: properties = [] } = useProperties();
   const featured = properties.filter((p) => p.featured).slice(0, 4);
 
   return (
@@ -50,10 +51,10 @@ const Index = () => {
       </section>
 
       {/* Services */}
-      <section className="py-16 md:py-24 bg-secondary">
+      <section className="py-16 md:py-24 bg-secondary" aria-labelledby="services-heading">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground">
+            <h2 id="services-heading" className="font-display text-3xl md:text-4xl font-bold text-foreground">
               Por que escolher a <span className="text-gradient-gold">NovaLar</span>?
             </h2>
           </div>
@@ -73,7 +74,7 @@ const Index = () => {
                 className="bg-card rounded-xl p-6 shadow-card text-center space-y-3"
               >
                 <div className="w-12 h-12 rounded-lg bg-gradient-gold flex items-center justify-center mx-auto">
-                  <service.icon className="w-6 h-6 text-accent-foreground" />
+                  <service.icon className="w-6 h-6 text-accent-foreground" aria-hidden="true" />
                 </div>
                 <h3 className="font-display text-lg font-semibold text-foreground">{service.title}</h3>
                 <p className="text-sm text-muted-foreground">{service.desc}</p>
@@ -84,11 +85,11 @@ const Index = () => {
       </section>
 
       {/* Owner CTA */}
-      <section className="py-16 md:py-24">
+      <section className="py-16 md:py-24" aria-labelledby="owner-heading">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground">
+              <h2 id="owner-heading" className="font-display text-3xl md:text-4xl font-bold text-foreground">
                 Quer <span className="text-gradient-gold">anunciar</span> seu imóvel?
               </h2>
               <p className="text-muted-foreground mt-4 leading-relaxed">
