@@ -28,8 +28,18 @@ const Auth = () => {
         navigate("/admin");
       }
     } else {
-      if (password.length < 6) {
-        toast.error("A senha deve ter pelo menos 6 caracteres.");
+      if (password.length < 8) {
+        toast.error("A senha deve ter pelo menos 8 caracteres.");
+        setLoading(false);
+        return;
+      }
+      if (!/[A-Z]/.test(password)) {
+        toast.error("A senha deve conter pelo menos uma letra maiúscula.");
+        setLoading(false);
+        return;
+      }
+      if (!/[0-9]/.test(password)) {
+        toast.error("A senha deve conter pelo menos um número.");
         setLoading(false);
         return;
       }
@@ -92,7 +102,7 @@ const Auth = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={8}
               autoComplete={isLogin ? "current-password" : "new-password"}
             />
           </div>
