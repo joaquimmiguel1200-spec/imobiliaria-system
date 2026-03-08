@@ -9,6 +9,12 @@
     <meta name="theme-color" content="#1e3a5f" />
     <link rel="canonical" href="https://lar-smart-list.lovable.app" />
 
+    <!-- Security headers via meta tags -->
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <!-- Open Graph -->
     <meta property="og:title" content="NovaLar Imobiliária - Compra, Venda e Aluguel" />
     <meta property="og:description" content="Encontre o imóvel perfeito. Apartamentos, casas e coberturas para compra e aluguel com atendimento personalizado." />
     <meta property="og:type" content="website" />
@@ -16,6 +22,7 @@
     <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
     <meta property="og:locale" content="pt_BR" />
 
+    <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="NovaLar Imobiliária" />
     <meta name="twitter:description" content="Encontre o imóvel perfeito para compra ou aluguel." />
@@ -26,6 +33,7 @@
   </head>
 
   <body>
+    <noscript>Você precisa habilitar JavaScript para usar esta aplicação.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
