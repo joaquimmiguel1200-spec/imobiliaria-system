@@ -22,7 +22,7 @@ O **NovaLar** é uma plataforma web completa para imobiliárias, desenvolvida pa
 - ✅ Listagem completa de imóveis com busca avançada e filtros
 - ✅ Página de detalhes do imóvel com galeria de fotos, descrição e características
 - ✅ Sistema de favoritos (requer login)
-- ✅ Formulário de contato para interessados e proprietários
+- ✅ Formulário de contato com validação rigorosa (Zod)
 - ✅ Design 100% responsivo (desktop, tablet e mobile)
 - ✅ SEO otimizado com meta tags, Open Graph e HTML semântico
 
@@ -32,11 +32,17 @@ O **NovaLar** é uma plataforma web completa para imobiliárias, desenvolvida pa
 - ✅ Controle de acesso baseado em roles (RBAC) — apenas admins acessam o painel
 - ✅ Criação automática de perfil ao cadastrar
 
-### Técnico
-- ✅ Banco de dados relacional com tabelas para imóveis, perfis, roles e favoritos
-- ✅ Row Level Security (RLS) em todas as tabelas
-- ✅ Segurança com função `has_role()` (security definer) para evitar recursão em RLS
-- ✅ Triggers para timestamps automáticos e criação de perfil
+### Segurança (Enterprise-Grade)
+- ✅ **Sanitização de inputs** contra XSS e injeção (HTML escaping, strip tags)
+- ✅ **Rate limiting** em login, cadastro, favoritos e formulários
+- ✅ **Validação de UUID** em todas as consultas ao banco
+- ✅ **Allowlists** para filtros de busca (prevenção de injeção)
+- ✅ **Política de senhas forte** com indicador visual de força
+- ✅ **Mensagens de erro seguras** (sem vazamento de informações técnicas)
+- ✅ **Headers de segurança** (X-Content-Type-Options, X-Frame-Options, Referrer-Policy)
+- ✅ **Row Level Security (RLS)** em todas as tabelas com `SECURITY DEFINER`
+- ✅ **Conformidade GDPR** (usuários podem deletar seus dados)
+- ✅ **Dependabot** para monitoramento contínuo de vulnerabilidades
 - ✅ Acessibilidade: aria-labels, semântica HTML5, navegação por teclado
 
 ---
@@ -50,9 +56,11 @@ O **NovaLar** é uma plataforma web completa para imobiliárias, desenvolvida pa
 | Animações | Framer Motion |
 | Roteamento | React Router DOM |
 | Estado/Cache | TanStack React Query |
+| Validação | Zod + react-hook-form |
 | Backend | Lovable Cloud (Supabase) |
 | Autenticação | Email/Senha com verificação |
 | Banco de Dados | PostgreSQL com RLS |
+| Segurança | Rate limiting, sanitização, UUID validation |
 
 ---
 
@@ -70,10 +78,13 @@ src/
 │   ├── SearchFilters.tsx
 │   └── ContactForm.tsx
 ├── contexts/
-│   └── AuthContext.tsx  # Contexto de autenticação global
+│   └── AuthContext.tsx  # Contexto de autenticação com rate limiting
 ├── hooks/
-│   ├── useProperties.ts # CRUD de imóveis (React Query + Supabase)
-│   └── useFavorites.ts  # Gerenciamento de favoritos
+│   ├── useProperties.ts # CRUD de imóveis com validação
+│   └── useFavorites.ts  # Gerenciamento de favoritos com rate limiting
+├── lib/
+│   ├── security.ts      # Utilitários de segurança (sanitização, rate limit, validação)
+│   └── utils.ts         # Utilitários gerais
 ├── integrations/
 │   └── supabase/        # Cliente e tipos (auto-gerado)
 ├── pages/
@@ -81,7 +92,7 @@ src/
 │   ├── Properties.tsx   # Listagem de imóveis
 │   ├── PropertyDetail.tsx # Detalhes do imóvel
 │   ├── Contact.tsx      # Página de contato
-│   ├── Auth.tsx         # Login/Cadastro
+│   ├── Auth.tsx         # Login/Cadastro com indicador de senha
 │   ├── Admin.tsx        # Painel administrativo
 │   ├── Favorites.tsx    # Imóveis favoritos
 │   └── NotFound.tsx     # Página 404
@@ -103,15 +114,37 @@ src/
 
 ### Segurança (RLS)
 - **properties**: Leitura pública, escrita apenas para admins
-- **profiles**: Apenas o próprio usuário pode ler/editar
-- **user_roles**: Apenas o próprio usuário vê suas roles; admins gerenciam todas
+- **profiles**: Próprio usuário lê/edita/deleta; admins podem visualizar e editar
+- **user_roles**: Próprio usuário vê suas roles; admins gerenciam todas
 - **favorites**: Cada usuário gerencia apenas seus favoritos
 
 ---
 
-## 🔐 Autenticação e Acesso
+## 🔐 Segurança
 
-1. **Cadastro**: Funcionários criam conta com email e senha
+Consulte [SECURITY.md](SECURITY.md) para detalhes completos sobre:
+- Medidas de proteção implementadas
+- Política de senhas e rate limiting
+- Como reportar vulnerabilidades
+- Resultados da última auditoria
+
+### Resumo de Proteções
+| Vetor de Ataque | Proteção |
+|-----------------|----------|
+| XSS | Sanitização HTML, escaping de caracteres especiais |
+| Injeção SQL | Supabase SDK (parametrizado), validação de UUID |
+| Força Bruta | Rate limiting em autenticação e formulários |
+| Escalação de Privilégios | RBAC com tabela separada, `SECURITY DEFINER` |
+| CSRF | Tokens anti-CSRF, SameSite cookies |
+| Clickjacking | X-Frame-Options: SAMEORIGIN |
+| MIME Sniffing | X-Content-Type-Options: nosniff |
+| Vazamento de Info | Mensagens de erro genéricas, sem logs sensíveis |
+
+---
+
+## 🔑 Autenticação e Acesso
+
+1. **Cadastro**: Funcionários criam conta com email e senha (política de senha forte)
 2. **Verificação**: Email de confirmação é enviado antes do primeiro acesso
 3. **Admin**: Um administrador deve atribuir a role `admin` ao usuário via banco de dados
 4. **Acesso**: Apenas usuários com role `admin` acessam o painel administrativo
