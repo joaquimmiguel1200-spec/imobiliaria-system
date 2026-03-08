@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { sanitizeInput, isValidUUID } from "@/lib/security";
 
 export interface DBProperty {
   id: string;
@@ -38,6 +39,11 @@ export const propertyTypeLabels: Record<string, string> = {
   comercial: "Comercial",
 };
 
+// Allowed filter values to prevent injection
+const VALID_TYPES = new Set(["venda", "aluguel", "todos"]);
+const VALID_PROPERTY_TYPES = new Set(["apartamento", "casa", "cobertura", "terreno", "comercial", "todos"]);
+const VALID_BEDROOMS = new Set(["todos", "1", "2", "3", "4"]);
+
 export const useProperties = (filters?: {
   type?: string;
   propertyType?: string;
@@ -49,26 +55,37 @@ export const useProperties = (filters?: {
   return useQuery({
     queryKey: ["properties", filters],
     queryFn: async () => {
-      let query = supabase.from("properties").select("*").order("featured", { ascending: false }).order("created_at", { ascending: false });
+      let query = supabase
+        .from("properties")
+        .select("*")
+        .order("featured", { ascending: false })
+        .order("created_at", { ascending: false });
 
-      if (filters?.type && filters.type !== "todos") {
+      // Validate filter values against allowlists
+      if (filters?.type && VALID_TYPES.has(filters.type) && filters.type !== "todos") {
         query = query.eq("type", filters.type as "venda" | "aluguel");
       }
-      if (filters?.propertyType && filters.propertyType !== "todos") {
-        query = query.eq("property_type", filters.propertyType as "apartamento" | "casa" | "cobertura" | "terreno" | "comercial");
+      if (filters?.propertyType && VALID_PROPERTY_TYPES.has(filters.propertyType) && filters.propertyType !== "todos") {
+        query = query.eq("property_type", filters.propertyType as DBProperty["property_type"]);
       }
       if (filters?.minPrice) {
-        query = query.gte("price", parseInt(filters.minPrice));
+        const min = Math.max(0, parseInt(filters.minPrice) || 0);
+        if (min > 0) query = query.gte("price", min);
       }
       if (filters?.maxPrice) {
-        query = query.lte("price", parseInt(filters.maxPrice));
+        const max = Math.max(0, parseInt(filters.maxPrice) || 0);
+        if (max > 0) query = query.lte("price", max);
       }
-      if (filters?.bedrooms && filters.bedrooms !== "todos") {
+      if (filters?.bedrooms && VALID_BEDROOMS.has(filters.bedrooms) && filters.bedrooms !== "todos") {
         query = query.gte("bedrooms", parseInt(filters.bedrooms));
       }
       if (filters?.search) {
-        const s = `%${filters.search}%`;
-        query = query.or(`title.ilike.${s},neighborhood.ilike.${s},city.ilike.${s},address.ilike.${s}`);
+        // Sanitize search input and limit length
+        const sanitized = sanitizeInput(filters.search, 100);
+        if (sanitized.length >= 2) {
+          const s = `%${sanitized}%`;
+          query = query.or(`title.ilike.${s},neighborhood.ilike.${s},city.ilike.${s},address.ilike.${s}`);
+        }
       }
 
       const { data, error } = await query;
@@ -82,11 +99,13 @@ export const useProperty = (id: string) => {
   return useQuery({
     queryKey: ["property", id],
     queryFn: async () => {
+      // Validate UUID format before querying
+      if (!isValidUUID(id)) throw new Error("ID de imóvel inválido");
       const { data, error } = await supabase.from("properties").select("*").eq("id", id).single();
       if (error) throw error;
       return data as DBProperty;
     },
-    enabled: !!id,
+    enabled: !!id && isValidUUID(id),
   });
 };
 
@@ -94,6 +113,7 @@ export const useDeleteProperty = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!isValidUUID(id)) throw new Error("ID inválido");
       const { error } = await supabase.from("properties").delete().eq("id", id);
       if (error) throw error;
     },
@@ -116,6 +136,7 @@ export const useUpdateProperty = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...data }: Partial<DBProperty> & { id: string }) => {
+      if (!isValidUUID(id)) throw new Error("ID inválido");
       const { error } = await supabase.from("properties").update(data).eq("id", id);
       if (error) throw error;
     },

@@ -9,14 +9,27 @@ import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import { toast } from "sonner";
+import { isValidUUID, sanitizeHTML } from "@/lib/security";
 
 const PropertyDetail = () => {
   const { id } = useParams();
-  const { data: property, isLoading } = useProperty(id || "");
+  const isValidId = id ? isValidUUID(id) : false;
+  const { data: property, isLoading } = useProperty(isValidId ? id! : "");
   const [currentImage, setCurrentImage] = useState(0);
   const { user } = useAuth();
   const { data: favoriteIds = [] } = useFavorites();
   const toggleFavorite = useToggleFavorite();
+
+  if (!id || !isValidId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <h1 className="font-display text-2xl font-bold">Imóvel não encontrado</h1>
+          <Link to="/imoveis"><Button>Voltar aos imóveis</Button></Link>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -38,8 +51,9 @@ const PropertyDetail = () => {
   }
 
   const isFavorited = favoriteIds.includes(property.id);
-  const nextImage = () => setCurrentImage((c) => (c + 1) % property.images.length);
-  const prevImage = () => setCurrentImage((c) => (c - 1 + property.images.length) % property.images.length);
+  const safeImages = property.images.length > 0 ? property.images : ["/placeholder.svg"];
+  const nextImage = () => setCurrentImage((c) => (c + 1) % safeImages.length);
+  const prevImage = () => setCurrentImage((c) => (c - 1 + safeImages.length) % safeImages.length);
 
   const handleFavorite = () => {
     if (!user) {
@@ -63,11 +77,12 @@ const PropertyDetail = () => {
           key={currentImage}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          src={property.images[currentImage]}
-          alt={`${property.title} - Foto ${currentImage + 1}`}
+          src={safeImages[currentImage]}
+          alt={`${sanitizeHTML(property.title)} - Foto ${currentImage + 1}`}
           className="w-full h-full object-cover"
+          referrerPolicy="no-referrer"
         />
-        {property.images.length > 1 && (
+        {safeImages.length > 1 && (
           <>
             <button onClick={prevImage} aria-label="Foto anterior" className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-card/80 backdrop-blur flex items-center justify-center hover:bg-card transition-colors">
               <ChevronLeft className="w-5 h-5" />
@@ -76,7 +91,7 @@ const PropertyDetail = () => {
               <ChevronRight className="w-5 h-5" />
             </button>
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-              {property.images.map((_, i) => (
+              {safeImages.map((_, i) => (
                 <button key={i} onClick={() => setCurrentImage(i)} aria-label={`Foto ${i + 1}`} className={`w-2.5 h-2.5 rounded-full transition-colors ${i === currentImage ? "bg-accent" : "bg-card/60"}`} />
               ))}
             </div>
@@ -95,14 +110,14 @@ const PropertyDetail = () => {
                 <Badge variant="secondary">{propertyTypeLabels[property.property_type]}</Badge>
               </div>
               <div className="flex items-start justify-between">
-                <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">{property.title}</h1>
+                <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">{sanitizeHTML(property.title)}</h1>
                 <Button variant="ghost" size="icon" onClick={handleFavorite} aria-label={isFavorited ? "Remover dos favoritos" : "Adicionar aos favoritos"}>
                   <Heart className={`w-6 h-6 ${isFavorited ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
                 </Button>
               </div>
               <div className="flex items-center gap-2 mt-2 text-muted-foreground">
                 <MapPin className="w-4 h-4" aria-hidden="true" />
-                <span>{property.address}, {property.neighborhood} - {property.city}/{property.state}</span>
+                <span>{sanitizeHTML(property.address)}, {sanitizeHTML(property.neighborhood)} - {sanitizeHTML(property.city)}/{sanitizeHTML(property.state)}</span>
               </div>
               <p className="font-display text-3xl md:text-4xl font-bold text-accent mt-4">
                 {formatPrice(property.price, property.type)}
@@ -126,14 +141,14 @@ const PropertyDetail = () => {
 
             <div>
               <h2 className="font-display text-xl font-semibold text-foreground mb-3">Descrição</h2>
-              <p className="text-muted-foreground leading-relaxed">{property.description}</p>
+              <p className="text-muted-foreground leading-relaxed">{sanitizeHTML(property.description)}</p>
             </div>
 
             <div>
               <h2 className="font-display text-xl font-semibold text-foreground mb-3">Características</h2>
               <div className="flex flex-wrap gap-2">
                 {property.features.map((f) => (
-                  <Badge key={f} variant="secondary" className="py-1.5 px-3">{f}</Badge>
+                  <Badge key={f} variant="secondary" className="py-1.5 px-3">{sanitizeHTML(f)}</Badge>
                 ))}
               </div>
             </div>
