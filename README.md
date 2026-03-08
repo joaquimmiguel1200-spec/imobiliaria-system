@@ -32,18 +32,22 @@ O **NovaLar** é uma plataforma web completa para imobiliárias, desenvolvida pa
 - ✅ Controle de acesso baseado em roles (RBAC) — apenas admins acessam o painel
 - ✅ Criação automática de perfil ao cadastrar
 
-### Segurança (Enterprise-Grade)
-- ✅ **Sanitização de inputs** contra XSS e injeção (HTML escaping, strip tags)
-- ✅ **Rate limiting** em login, cadastro, favoritos e formulários
-- ✅ **Validação de UUID** em todas as consultas ao banco
-- ✅ **Allowlists** para filtros de busca (prevenção de injeção)
-- ✅ **Política de senhas forte** com indicador visual de força
-- ✅ **Mensagens de erro seguras** (sem vazamento de informações técnicas)
-- ✅ **Headers de segurança** (X-Content-Type-Options, X-Frame-Options, Referrer-Policy)
-- ✅ **Row Level Security (RLS)** em todas as tabelas com `SECURITY DEFINER`
-- ✅ **Conformidade GDPR** (usuários podem deletar seus dados)
-- ✅ **Dependabot** para monitoramento contínuo de vulnerabilidades
-- ✅ Acessibilidade: aria-labels, semântica HTML5, navegação por teclado
+### 🔒 Segurança (Enterprise-Grade)
+
+| Camada | Proteção | Status |
+|--------|----------|--------|
+| **Inputs** | Sanitização anti-XSS, strip tags, HTML escaping | ✅ |
+| **Autenticação** | Rate limiting (5 login/min, 3 signup/2min), senha forte | ✅ |
+| **Banco de Dados** | RLS PERMISSIVE em todas as tabelas com `SECURITY DEFINER` | ✅ |
+| **RBAC** | Tabela `user_roles` separada com unique constraint `(user_id, role)` | ✅ |
+| **Filtros** | Allowlists para todos os filtros de busca | ✅ |
+| **UUIDs** | Validação regex antes de qualquer consulta | ✅ |
+| **CSP** | Content-Security-Policy com domínios confiáveis | ✅ |
+| **Headers** | X-Frame-Options: DENY, nosniff, Referrer-Policy, Permissions-Policy | ✅ |
+| **Erros** | Mensagens genéricas (sem vazamento técnico) | ✅ |
+| **GDPR** | Usuários podem deletar seus próprios dados | ✅ |
+| **Imagens** | URLs validadas contra domínios confiáveis | ✅ |
+| **Dependências** | Dependabot semanal + `npm audit` | ✅ |
 
 ---
 
@@ -57,10 +61,10 @@ O **NovaLar** é uma plataforma web completa para imobiliárias, desenvolvida pa
 | Roteamento | React Router DOM |
 | Estado/Cache | TanStack React Query |
 | Validação | Zod + react-hook-form |
-| Backend | Lovable Cloud (Supabase) |
+| Backend | Lovable Cloud |
 | Autenticação | Email/Senha com verificação |
 | Banco de Dados | PostgreSQL com RLS |
-| Segurança | Rate limiting, sanitização, UUID validation |
+| Segurança | CSP, Rate limiting, sanitização, UUID validation |
 
 ---
 
@@ -83,7 +87,7 @@ src/
 │   ├── useProperties.ts # CRUD de imóveis com validação
 │   └── useFavorites.ts  # Gerenciamento de favoritos com rate limiting
 ├── lib/
-│   ├── security.ts      # Utilitários de segurança (sanitização, rate limit, validação)
+│   ├── security.ts      # Utilitários de segurança centralizados
 │   └── utils.ts         # Utilitários gerais
 ├── integrations/
 │   └── supabase/        # Cliente e tipos (auto-gerado)
@@ -109,14 +113,17 @@ src/
 |--------|-----------|
 | `properties` | Imóveis cadastrados (título, preço, fotos, localização, etc.) |
 | `profiles` | Perfis de usuários (nome, avatar, telefone) |
-| `user_roles` | Roles de acesso (admin, user) — tabela separada por segurança |
+| `user_roles` | Roles de acesso (admin, user) — tabela separada com unique constraint |
 | `favorites` | Relação usuário ↔ imóvel favorito |
 
-### Segurança (RLS)
-- **properties**: Leitura pública, escrita apenas para admins
-- **profiles**: Próprio usuário lê/edita/deleta; admins podem visualizar e editar
-- **user_roles**: Próprio usuário vê suas roles; admins gerenciam todas
-- **favorites**: Cada usuário gerencia apenas seus favoritos
+### Segurança (RLS — PERMISSIVE)
+
+| Tabela | SELECT | INSERT | UPDATE | DELETE |
+|--------|--------|--------|--------|--------|
+| `properties` | Público | Admin | Admin | Admin |
+| `profiles` | Próprio + Admin | Próprio | Próprio + Admin | Próprio (GDPR) |
+| `user_roles` | Próprio + Admin | Próprio (role=user) | Admin | Admin |
+| `favorites` | Próprio | Próprio | — | Próprio |
 
 ---
 
@@ -131,14 +138,15 @@ Consulte [SECURITY.md](SECURITY.md) para detalhes completos sobre:
 ### Resumo de Proteções
 | Vetor de Ataque | Proteção |
 |-----------------|----------|
-| XSS | Sanitização HTML, escaping de caracteres especiais |
-| Injeção SQL | Supabase SDK (parametrizado), validação de UUID |
+| XSS | Sanitização HTML, escaping de caracteres especiais, CSP |
+| Injeção SQL | SDK parametrizado, validação de UUID, allowlists |
 | Força Bruta | Rate limiting em autenticação e formulários |
-| Escalação de Privilégios | RBAC com tabela separada, `SECURITY DEFINER` |
-| CSRF | Tokens anti-CSRF, SameSite cookies |
-| Clickjacking | X-Frame-Options: SAMEORIGIN |
+| Escalação de Privilégios | RBAC com tabela separada + unique constraint, `SECURITY DEFINER` |
+| CSRF | SameSite cookies, tokens anti-CSRF |
+| Clickjacking | X-Frame-Options: DENY, frame-ancestors: 'none' |
 | MIME Sniffing | X-Content-Type-Options: nosniff |
 | Vazamento de Info | Mensagens de erro genéricas, sem logs sensíveis |
+| Recursos não autorizados | Permissions-Policy (camera, mic, payment bloqueados) |
 
 ---
 
@@ -148,13 +156,6 @@ Consulte [SECURITY.md](SECURITY.md) para detalhes completos sobre:
 2. **Verificação**: Email de confirmação é enviado antes do primeiro acesso
 3. **Admin**: Um administrador deve atribuir a role `admin` ao usuário via banco de dados
 4. **Acesso**: Apenas usuários com role `admin` acessam o painel administrativo
-
-### Como tornar um usuário admin:
-No backend, execute:
-```sql
-INSERT INTO public.user_roles (user_id, role)
-VALUES ('<USER_ID>', 'admin');
-```
 
 ---
 

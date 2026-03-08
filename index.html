@@ -11,8 +11,10 @@
 
     <!-- Security headers via meta tags -->
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN" />
+    <meta http-equiv="X-Frame-Options" content="DENY" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com https://hprifhjqyyyxrbwijiid.supabase.co https://lovable.dev blob:; connect-src 'self' https://hprifhjqyyyxrbwijiid.supabase.co wss://hprifhjqyyyxrbwijiid.supabase.co https://*.lovable.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" />
+    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), payment=()" />
 
     <!-- Open Graph -->
     <meta property="og:title" content="NovaLar Imobiliária - Compra, Venda e Aluguel" />
