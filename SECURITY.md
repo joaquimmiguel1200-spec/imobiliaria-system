@@ -8,32 +8,37 @@ A segurança é uma prioridade fundamental no NovaLar. Este documento descreve a
 
 ### 1. Autenticação e Controle de Acesso
 - **Autenticação segura** via email/senha com verificação de e-mail obrigatória
-- **RBAC (Role-Based Access Control)** com tabela `user_roles` separada (previne escalação de privilégios)
+- **RBAC (Role-Based Access Control)** com tabela `user_roles` separada + **unique constraint** `(user_id, role)` (previne escalação de privilégios e duplicação de roles)
 - **Função `has_role()` com SECURITY DEFINER** para verificação segura de roles sem recursão RLS
 - **Rate limiting** em login (5 tentativas/minuto) e cadastro (3 tentativas/2 minutos)
 - **Política de senhas forte**: mínimo 8 caracteres, maiúscula, minúscula, número e caractere especial
 - **Mensagens de erro seguras**: erros técnicos são mapeados para mensagens genéricas (sem vazamento de informações)
 
-### 2. Row Level Security (RLS)
-Todas as tabelas possuem RLS ativo com políticas restritivas:
+### 2. Row Level Security (RLS) — PERMISSIVE
+Todas as tabelas possuem RLS ativo com políticas **PERMISSIVE** corretamente configuradas:
 
-| Tabela | Leitura | Escrita | Exclusão |
-|--------|---------|---------|----------|
-| `properties` | Pública | Apenas admins | Apenas admins |
-| `profiles` | Próprio usuário + admins | Próprio usuário + admins | Próprio usuário (GDPR) |
-| `user_roles` | Próprio usuário | Próprio (role padrão) + admins | Apenas admins |
-| `favorites` | Próprio usuário | Próprio usuário | Próprio usuário |
+| Tabela | SELECT | INSERT | UPDATE | DELETE |
+|--------|--------|--------|--------|--------|
+| `properties` | Público | Admin | Admin | Admin |
+| `profiles` | Próprio + Admin | Próprio | Próprio + Admin | Próprio (GDPR) |
+| `user_roles` | Próprio + Admin | Próprio (role=user) | Admin | Admin |
+| `favorites` | Próprio | Próprio | — | Próprio |
+
+> **Nota**: Políticas anteriormente RESTRICTIVE foram corrigidas para PERMISSIVE. Políticas RESTRICTIVE em PostgreSQL requerem que pelo menos uma PERMISSIVE também passe, causando negação total quando usadas sozinhas.
 
 ### 3. Proteção contra Injeção e XSS
 - **Sanitização de inputs**: todas as entradas de usuário são sanitizadas (HTML entities escapados, tags removidas)
 - **Validação com Zod**: esquemas rigorosos em todos os formulários com regex para nomes, telefones e e-mails
 - **Allowlists para filtros**: valores de filtro validados contra listas permitidas (tipo, categoria, quartos)
 - **Validação de UUID**: todos os IDs são validados antes de consultas ao banco
+- **Content Security Policy (CSP)**: domínios confiáveis para scripts, estilos, imagens e conexões
 
-### 4. Proteção de Headers e Navegador
+### 4. Headers de Segurança
+- `Content-Security-Policy` — restringe origens de scripts, estilos, imagens e conexões
 - `X-Content-Type-Options: nosniff` — previne MIME-type sniffing
-- `X-Frame-Options: SAMEORIGIN` — previne clickjacking
+- `X-Frame-Options: DENY` — previne clickjacking (frame-ancestors: 'none')
 - `Referrer-Policy: strict-origin-when-cross-origin` — controla vazamento de referrer
+- `Permissions-Policy` — bloqueia câmera, microfone e pagamentos não autorizados
 - `<noscript>` fallback para navegadores sem JavaScript
 
 ### 5. Proteção de Dados
@@ -54,6 +59,7 @@ Todas as tabelas possuem RLS ativo com políticas restritivas:
 - URLs de imagens validadas contra domínios confiáveis
 - Comprimento máximo em todos os campos de entrada
 - Caracteres especiais escapados antes da renderização
+- Unique constraint em `user_roles(user_id, role)` previne duplicação de roles
 
 ## 🛡 Dependências
 - Monitoramento automático via **Dependabot** (verificação semanal)
@@ -86,4 +92,5 @@ Todas as tabelas possuem RLS ativo com políticas restritivas:
 
 - **Data**: Março 2026
 - **Resultado**: Zero vulnerabilidades encontradas
-- **Ferramentas**: Security scan automatizado, npm audit, Supabase linter, análise de código
+- **Correções aplicadas**: Conversão de políticas RESTRICTIVE → PERMISSIVE, unique constraint em user_roles, CSP header, Permissions-Policy
+- **Ferramentas**: Security scan automatizado, npm audit, linter de banco de dados, análise de código
